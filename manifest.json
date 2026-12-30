@@ -1,0 +1,10 @@
+{
+  "id": "clear-unused-attachments-enhanced",
+  "name": "Clear Unused Attachments Enhanced",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.2",
+  "description": "未使用添付ファイル整理：どこからも参照されていない添付ファイルを検索し、内容を確認してから安全に削除します。",
+  "author": "cozy51",
+  "authorUrl": "https://github.com/cozy51",
+  "isDesktopOnly": false
+}
