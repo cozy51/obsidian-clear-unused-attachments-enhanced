@@ -53,6 +53,7 @@ export class FakeApp {
     readCount = 0;
     failReads = new Set<string>();
     failDeletes = new Set<string>();
+    failStats = new Set<string>();
     editors: TextFileView[] = [];
     trashOption: unknown = 'local';
     revision = 0;
@@ -74,9 +75,17 @@ export class FakeApp {
         file.stat = { mtime: ++this.revision, ctime: 1, size: text.length };
     }
 
+    /** 削除イベント。main.ts と同じく、本プラグイン以外による削除だけを変更として数える。 */
+    isOwnDeletion: (path: string) => boolean = () => false;
+
+    deleteExternally(path: string) {
+        this.files.delete(path);
+        if (!this.isOwnDeletion(path)) this.revision++;
+    }
+
     private remove(file: TFile) {
         if (this.failDeletes.has(file.path)) throw new Error('EBUSY');
-        this.files.delete(file.path);
+        this.deleteExternally(file.path);
         this.onDelete(file.path);
     }
 
@@ -138,6 +147,7 @@ export class FakeApp {
                 return { files: inside.filter((p) => dir(p) === path), folders: Array.from(folders) };
             },
             stat: async (path: string) => {
+                if (this.failStats.has(path)) throw new Error('EIO');
                 const file = this.hidden.get(path);
                 return file ? { type: 'file', mtime: file.mtime, ctime: 1, size: file.text.length } : null;
             },

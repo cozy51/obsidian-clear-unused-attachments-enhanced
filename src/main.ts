@@ -46,6 +46,12 @@ export default class ClearUnusedAttachmentsEnhanced extends Plugin {
             this.registerEvent(this.app.vault.on('create', changed));
             this.registerEvent(this.app.vault.on('modify', changed));
             this.registerEvent(this.app.vault.on('rename', changed));
+            // ファイルが消えると、同名の別ファイルがリンク先になることがある
+            this.registerEvent(
+                this.app.vault.on('delete', (file) => {
+                    if (!this.scanner.isOwnDeletion(file.path)) this.revision++;
+                })
+            );
             this.registerEvent(this.app.workspace.on('editor-change', changed));
             if (this.settings.trashCleanupEnabled) void this.observeTrash();
         });

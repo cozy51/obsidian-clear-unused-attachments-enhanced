@@ -1,4 +1,4 @@
-import { App, getFrontMatterInfo, parseYaml, TextFileView, TFile } from 'obsidian';
+import { App, getFrontMatterInfo, parseYaml, Stat, TextFileView, TFile } from 'obsidian';
 import {
     dirName,
     isInFolder,
@@ -184,9 +184,21 @@ export class ReferenceScanner {
         private readonly getRevision: () => number
     ) {}
 
-    /** 本プラグインが削除したことを記録し、残りの解析結果を使い続けられるようにする。 */
-    noteDeleted(path: string): void {
+    /**
+     * 本プラグインによる削除を記録し、残りの解析結果を使い続けられるようにする。
+     * 削除イベントは削除処理の途中で届くため、削除の前に呼び出す。
+     */
+    noteDeletion(path: string): void {
         this.deletedByPlugin.add(path);
+    }
+
+    /** 削除に失敗したときに記録を取り消す。 */
+    cancelDeletion(path: string): void {
+        this.deletedByPlugin.delete(path);
+    }
+
+    isOwnDeletion(path: string): boolean {
+        return this.deletedByPlugin.has(path);
     }
 
     clearCache(): void {
@@ -337,8 +349,19 @@ export class ReferenceScanner {
 
         const sources: TextSource[] = [];
         for (const path of paths) {
-            const stat = await adapter.stat(path).catch(() => null);
-            if (!stat) continue;
+            let stat: Stat | null;
+            try {
+                if (!(await adapter.exists(path))) continue;
+                stat = await adapter.stat(path);
+            } catch (e) {
+                console.error('Failed to stat', path, e);
+                stat = null;
+            }
+            // 存在するのに情報を取得できないファイルは、参照を確認できなかったものとして扱う
+            if (!stat) {
+                unreadable.push(path);
+                continue;
+            }
             sources.push({
                 path,
                 extension: path.slice(path.lastIndexOf('.') + 1).toLowerCase(),
