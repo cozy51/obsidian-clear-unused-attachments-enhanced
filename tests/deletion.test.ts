@@ -52,6 +52,22 @@ describe('削除', () => {
         expect(report.skipped).toEqual([{ path: 'b.png', reason: 'referenced' }]);
     });
 
+    it('削除中に別のファイルが外部で削除され、リンク先が変わった場合は確認し直す', async () => {
+        const { app, remove } = await setup({ 'n.md': '![[a.png]]', 'a.png': '1', '0.png': '1', 'x/a.png': '1' });
+        app.onDelete = () => app.deleteExternally('a.png');
+        const report = await remove();
+        expect(report.deleted).toEqual(['0.png']);
+        expect(report.skipped).toEqual([{ path: 'x/a.png', reason: 'referenced' }]);
+    });
+
+    it('本プラグインによる削除では文書を読み直さない', async () => {
+        const { app, remove } = await setup({ 'n.md': '', 'a.png': '1', 'b.png': '1' });
+        app.readCount = 0;
+        expect((await remove()).deleted).toEqual(['a.png', 'b.png']);
+        expect(app.readCount).toBe(0);
+        expect(app.revision).toBe(3);
+    });
+
     it('検索後に変更・移動されたファイルは削除しない', async () => {
         const { app, remove } = await setup({ 'a.png': '1', 'b.png': '1' });
         app.write('a.png', 'changed');

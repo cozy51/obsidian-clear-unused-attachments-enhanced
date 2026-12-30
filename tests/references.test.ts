@@ -148,6 +148,16 @@ describe('検索処理', () => {
         expect((await createScanner(app).scan(SCOPE, { signal: signal() })).unreadable).toEqual(['a.md']);
     });
 
+    it.each(['.obsidian/snippets/s.css', '.obsidian/bookmarks.json'])('%s の情報を取得できない場合も報告する', async (path) => {
+        const app = new FakeApp({ [path]: 'url(a.png)', 'a.png': '1' });
+        app.failStats.add(path);
+        expect((await createScanner(app).scan(SCOPE, { signal: signal() })).unreadable).toEqual([path]);
+    });
+
+    it('CSS スニペットやブックマークがなくても検索できる', async () => {
+        expect((await scan({ 'a.png': '1' })).unreadable).toEqual([]);
+    });
+
     it('変更のない文書は読み直さず、変更された文書だけを読む', async () => {
         const app = new FakeApp({ 'a.md': '', 'b.md': '', 'c.png': '1' });
         const scanner = createScanner(app);

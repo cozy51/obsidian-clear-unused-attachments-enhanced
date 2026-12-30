@@ -11,7 +11,11 @@ export const SCOPE: ScanScope = {
 };
 
 export const asApp = (app: FakeApp) => app as unknown as App;
-export const createScanner = (app: FakeApp) => new ReferenceScanner(asApp(app), () => app.revision);
+export function createScanner(app: FakeApp): ReferenceScanner {
+    const scanner = new ReferenceScanner(asApp(app), () => app.revision);
+    app.isOwnDeletion = (path) => scanner.isOwnDeletion(path);
+    return scanner;
+}
 
 export async function scan(files: Record<string, string>, scope: Partial<ScanScope> = {}): Promise<ScanResult> {
     const app = new FakeApp(files);

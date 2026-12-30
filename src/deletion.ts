@@ -100,10 +100,11 @@ export async function deleteAttachments(items: AttachmentItem[], options: Delete
             continue;
         }
         try {
+            scanner.noteDeletion(item.path);
             await deleteOne(app, item.file, option);
-            scanner.noteDeleted(item.path);
             report.deleted.push(item.path);
         } catch (e) {
+            scanner.cancelDeletion(item.path);
             console.error('Failed to delete', item.path, e);
             report.failed.push({ path: item.path, error: errorMessage(e) });
         }
