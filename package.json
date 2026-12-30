@@ -1,0 +1,25 @@
+{
+  "name": "clear-unused-attachments-enhanced",
+  "version": "1.0.0",
+  "description": "Obsidian の未使用添付ファイルを安全に検索・確認・削除するプラグイン",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "npm run typecheck && node esbuild.config.mjs production",
+    "version": "node scripts/version-bump.mjs && git add manifest.json versions.json"
+  },
+  "author": "cozy51",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "obsidian": "^1.16.0",
+    "typescript": "5.9",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}
