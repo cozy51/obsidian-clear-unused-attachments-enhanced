@@ -66,6 +66,14 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
+                  # 待機中に別の実行が同じ番号を公開した場合、main からは上書きしない
+                  if [ "$GITHUB_REF_TYPE" = branch ]; then
+                      tags=$(git ls-remote --tags origin "refs/tags/$VERSION")
+                      if [ -n "$tags" ]; then
+                          echo "::notice::$VERSION はすでにタグがあるため、リリースしません"
+                          exit 0
+                      fi
+                  fi
                   assets=(main.js manifest.json styles.css)
                   if body=$(gh release view "$VERSION" --json body --jq .body); then
                       gh release upload "$VERSION" "${assets[@]}" --clobber
