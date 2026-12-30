@@ -17,6 +17,16 @@
 
 Obsidian 1.7.2 以降が必要です。
 
+### BRAT を使う（自動更新に対応）
+
+1. コミュニティプラグインの [BRAT](https://github.com/TfTHacker/obsidian42-brat)（1.1.0 以降）を導入します。
+2. コマンドパレットで「BRAT: Plugins: Add a beta plugin for testing」を実行します。
+3. `cozy51/obsidian-clear-unused-attachments-enhanced` を入力し、バージョンに「Latest version」を選んで追加します。
+
+新しいバージョンは、BRAT の更新確認で取り込まれます。手動で入れた場合も、同じ手順で BRAT の管理に切り替えられます。設定は引き継がれます。
+
+### 手動で入れる
+
 1. [Releases](https://github.com/cozy51/obsidian-clear-unused-attachments-enhanced/releases) から `main.js`、`manifest.json`、`styles.css` をダウンロードします。
 2. Vault の `.obsidian/plugins/clear-unused-attachments-enhanced/` フォルダを作成し、3 つのファイルを入れます。
 3. Obsidian を再起動し、「設定」→「コミュニティプラグイン」で **Clear Unused Attachments Enhanced** を有効にします。
@@ -127,10 +137,13 @@ npm run build
 
 ### リリース
 
-1. `CHANGELOG.md` に新しい番号の項目を追加し、`npm version <番号> --no-git-tag-version` で番号を更新して、`main` に反映します。
-2. GitHub の「Releases」→「Draft a new release」で、番号と同じ名前のタグ（例：`1.0.0`、`v` は付けない）を `main` に作成して公開します。
+1. `CHANGELOG.md` に新しい番号の項目を追加します。
+2. `npm version <番号> --no-git-tag-version` で番号を更新し、`npm run build` で `main.js` を更新します。
+3. 変更を `main` に反映します。
 
-GitHub Actions がテストとビルドを行い、`main.js`、`manifest.json`、`styles.css` をリリースに添付します。説明が空欄の場合は、`CHANGELOG.md` の内容を入れます。タグを push した場合は、リリースの作成も自動で行います。
+`main` の `manifest.json` が未リリースの番号になると、GitHub Actions がテストとビルドを行い、番号と同じ名前のタグ（例：`1.0.0`、`v` は付けない）とリリースを作成します。リリースには `main.js`、`manifest.json`、`styles.css` を添付し、説明には `CHANGELOG.md` の内容を入れます。BRAT はこのリリースから更新を取得します。番号を変えない変更ではリリースされません。
+
+GitHub の画面でリリースを公開した場合や、タグを push した場合も、同じファイルを添付します。
 
 ## ライセンスと謝辞
 
