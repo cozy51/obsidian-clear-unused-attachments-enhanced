@@ -125,7 +125,12 @@ npm run build
 
 テストはメモリ上の模擬 Vault を使い、実際のファイルは操作しません。
 
-リリースするときは、`CHANGELOG.md` に新しい番号の項目を追加してコミットし、`npm version <番号> --tag-version-prefix=""` で番号を更新してから、コミットとタグを push します。GitHub Actions がテストとビルドを行い、`main.js`、`manifest.json`、`styles.css` を添付したリリースを作成します。
+### リリース
+
+1. `CHANGELOG.md` に新しい番号の項目を追加し、`npm version <番号> --no-git-tag-version` で番号を更新して、`main` に反映します。
+2. GitHub の「Releases」→「Draft a new release」で、番号と同じ名前のタグ（例：`1.0.0`、`v` は付けない）を `main` に作成して公開します。
+
+GitHub Actions がテストとビルドを行い、`main.js`、`manifest.json`、`styles.css` をリリースに添付します。説明が空欄の場合は、`CHANGELOG.md` の内容を入れます。タグを push した場合は、リリースの作成も自動で行います。
 
 ## ライセンスと謝辞
 

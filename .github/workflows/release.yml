@@ -1,6 +1,7 @@
 name: Release
 
-# manifest.json と同じ番号のタグ（例：1.0.0）を push すると、リリースを作成する
+# manifest.json と同じ番号のタグ（例：1.0.0）が作られると、ビルドした 3 ファイルをリリースに添付する。
+# GitHub の画面でリリースを公開した場合も、タグの作成によって実行される。
 on:
     push:
         tags: ['[0-9]+.[0-9]+.[0-9]+']
@@ -32,7 +33,17 @@ jobs:
               run: |
                   awk -v v="$GITHUB_REF_NAME" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
                   test -s notes.md
-            - name: リリースを作成
+            - name: リリースを作成、または公開済みのリリースに添付
               env:
                   GH_TOKEN: ${{ github.token }}
-              run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+              run: |
+                  assets=(main.js manifest.json styles.css)
+                  if body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body); then
+                      gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+                      # 画面で入力された説明は上書きしない
+                      if [ -z "$body" ]; then
+                          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+                      fi
+                  else
+                      gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+                  fi
