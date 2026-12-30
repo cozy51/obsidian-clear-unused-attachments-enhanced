@@ -1,28 +1,57 @@
 name: Release
 
-# manifest.json と同じ番号のタグ（例：1.0.0）が作られると、ビルドした 3 ファイルをリリースに添付する。
-# GitHub の画面でリリースを公開した場合も、タグの作成によって実行される。
+# BRAT はリリースの添付ファイルからプラグインを取得するため、main の manifest.json が
+# 未リリースの番号になったら、タグとリリースを作成してビルドした 3 ファイルを添付する。
+# 番号と同じ名前のタグを push した場合や、GitHub の画面でリリースを公開した場合も実行される。
 on:
     push:
+        branches: [main]
         tags: ['[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
     contents: write
 
 jobs:
-    release:
+    check:
         runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+            needed: ${{ steps.version.outputs.needed }}
+        steps:
+            - uses: actions/checkout@v7
+            - name: リリースする番号と要否を確認
+              id: version
+              run: |
+                  version=$(node -p "require('./manifest.json').version")
+                  needed=true
+                  if [ "$GITHUB_REF_TYPE" = tag ]; then
+                      version=$GITHUB_REF_NAME
+                  else
+                      tags=$(git ls-remote --tags origin "refs/tags/$version")
+                      # タグがある番号は、タグ側の実行に任せる
+                      if [ -n "$tags" ]; then needed=false; fi
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "needed=$needed" >> "$GITHUB_OUTPUT"
+
+    release:
+        needs: check
+        if: needs.check.outputs.needed == 'true'
+        runs-on: ubuntu-latest
+        concurrency: release-${{ needs.check.outputs.version }}
+        env:
+            VERSION: ${{ needs.check.outputs.version }}
         steps:
             - uses: actions/checkout@v7
             - uses: actions/setup-node@v7
               with:
                   node-version: 22
-            - name: タグとバージョンの一致を確認
+            - name: 番号の一致を確認
               run: |
                   for file in manifest.json package.json; do
                       version=$(node -p "require('./$file').version")
-                      if [ "$version" != "$GITHUB_REF_NAME" ]; then
-                          echo "::error::$file のバージョン（$version）とタグ（$GITHUB_REF_NAME）が一致しません"
+                      if [ "$version" != "$VERSION" ]; then
+                          echo "::error::$file のバージョン（$version）とリリースする番号（$VERSION）が一致しません"
                           exit 1
                       fi
                   done
@@ -31,19 +60,19 @@ jobs:
             - run: npm run build
             - name: 変更履歴からリリースノートを作成
               run: |
-                  awk -v v="$GITHUB_REF_NAME" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+                  awk -v v="$VERSION" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
                   test -s notes.md
             - name: リリースを作成、または公開済みのリリースに添付
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   assets=(main.js manifest.json styles.css)
-                  if body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body); then
-                      gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+                  if body=$(gh release view "$VERSION" --json body --jq .body); then
+                      gh release upload "$VERSION" "${assets[@]}" --clobber
                       # 画面で入力された説明は上書きしない
                       if [ -z "$body" ]; then
-                          gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+                          gh release edit "$VERSION" --notes-file notes.md
                       fi
                   else
-                      gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+                      gh release create "$VERSION" "${assets[@]}" --target "$GITHUB_SHA" --title "$VERSION" --notes-file notes.md
                   fi
